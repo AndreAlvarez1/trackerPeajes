@@ -136,9 +136,9 @@ export class ResumenComponent implements OnInit {
       const existe = this.autopistas.find( aut => aut.id == t.autopistaId);
       t.autopista = existe.nombre;
       if (t.aplicaTarifa > 0){
-        t.tarifaAplicada = t.monto * existe.tarifa;
+        t.tarifaAplicada = Number(t.monto) * Number(existe.tarifa);
       } else {
-        t.tarifaAplicada = t.monto;
+        t.tarifaAplicada = Number(t.monto);
       }
 
       this.total += t.tarifaAplicada;
@@ -317,11 +317,11 @@ calcResumen(data:any){
 
             const existe = resumen.find( r => r.autopistaId == newRegistro.autopistaId);
             if (existe){
-              existe.total += newRegistro.tarifa;
+              existe.total += Number(newRegistro.tarifa);
             } else {
               const newObj = {
                 autopista: newRegistro.autopista,
-                total: newRegistro.tarifa,
+                total: Number(newRegistro.tarifa),
                 autopistaId: newRegistro.autopistaId
               }
               resumen.push(newObj);

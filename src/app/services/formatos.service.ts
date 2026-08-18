@@ -19,7 +19,7 @@ export class FormatosService {
 
       // Valido Formato
       if (i < 1) {
-        // console.log('este', dato[3])
+        console.log('este acFACTURADO', dato[3])
         if(dato[3]!='Patente'){
           return 'error';
         }
