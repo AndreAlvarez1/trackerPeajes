@@ -7,6 +7,13 @@
     font-family: 'Titillium Web', sans-serif;
 }
 
+app-root:has(> app-carga-datos) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
 .bgGris{
     background-color: #1E2328;
 }

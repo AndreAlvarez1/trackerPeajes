@@ -1,4 +1,58 @@
-h1{
-    font-size: 2.5em;
-    font-weight: 700;
+/* La barra de navegación ocupa su altura natural en el contenedor de la aplicación. */
+:host { display: flex; flex: 1; min-height: 0; background: #ebeae8; color: #1e2328; }
+.carga { flex: 1; min-width: 0; display: grid; grid-template-columns: 18rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.carga.plegado { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.area-archivos { overflow: auto; padding: clamp(20px, 3vw, 48px); }
+.plegado .area-archivos { padding-top: .75rem; }
+h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 700; margin: 0 0 1.4rem; }
+h2 { font-weight: 700; font-size: 1.4rem; margin: 0; }
+.zona { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: clamp(20px, 4vw, 40px);
+  border: 2px dashed #777974; border-radius: 8px; background: #fff; }
+.zona.arrastrando, .zona:focus-within { background: #fff9e7; border-color: #895e00; }
+.icono { font-size: 2rem; color: #685016; }
+.instrucciones { flex: 1 1 18rem; }
+.instrucciones p, .pie p { margin: 4px 0 0; }
+.encabezado { margin: 30px 0 12px; }
+.encabezado span { font-weight: 400; }
+.lista { margin: 0; padding: 0; list-style: none; background: white; border-radius: 6px; }
+.lista li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 0.9fr) auto;
+  gap: 14px 24px; padding: 16px 20px; border-bottom: 1px solid #dededb; align-items: start; }
+.archivo, .clasificacion > label { display: grid; gap: 4px; }
+.archivo strong { overflow-wrap: anywhere; }
+.archivo span, .ajustes, .clasificacion > label { font-size: .9rem; }
+.acciones, .ajustes, .pie { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.ajustes { margin-top: 6px; }
+.enlace { border: 0; padding: 3px 0; background: transparent; color: #343a40; text-decoration: underline; }
+.enlace:disabled { opacity: .5; }
+.detalle { grid-column: 1 / -1; min-width: 0; }
+.pie { justify-content: space-between; margin-top: 16px; }
+.btnGris:hover { color: #fff; background: #363e45; }
+@media (max-width: 700px) {
+  .lista li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .zona .btn { width: 100%; }
+}
+
+.panel-autopistas { display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 1px solid #d2d2cf; }
+.cabecera-panel { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem; background: #1e2328; color: #fff; }
+.control-panel { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .6rem; border: 1px solid #777; border-radius: 4px; background: #1e2328; color: #fff; }
+.control-panel:hover { background: #363e45; }
+.plegado .panel-autopistas { background: transparent; border: 0; }
+.plegado .cabecera-panel { padding: 1rem clamp(20px, 3vw, 48px) 0; background: transparent; }
+#autopistas-manuales { flex: 1; min-height: 0; overflow-y: auto; }
+.grupo-autopista { padding: .7rem .85rem; }
+.grupo-autopista + .grupo-autopista { border-top: 1px solid #dededb; }
+.grupo-autopista h2 { margin-bottom: .4rem; font-size: 1.05rem; }
+.tipos-carga { display: flex; flex-wrap: wrap; gap: .35rem; }
+.subir-manual {
+  display: flex; align-items: center; gap: .25rem; padding: .3rem .45rem; font-size: .9rem;
+  border: 1px solid #cacac6; border-radius: 4px; background: #fff; color: inherit;
+}
+.subir-manual:hover:enabled { background: #fff4ce; border-color: #986700; }
+.panel-autopistas :focus-visible { outline: 2px solid #986700; outline-offset: -3px; }
+@media (max-width: 1000px) {
+  .lista li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .carga { grid-template-columns: minmax(0, 1fr); }
+  .carga:not(.plegado) .area-archivos { display: none; }
 }

@@ -1,48 +1,48 @@
-<div class="row bgGris contenedorLogin" style="margin:0">
+<main class="login-page" lang="es">
+  <div class="brand-panel">
+    <img class="road-photo" src="assets/images/autopista.webp" alt="">
+    <img class="brand-logo" src="assets/images/logo.svg" alt="PeajeTracker">
+  </div>
 
-        <div class="col-10 offset-1 col-md-4 offset-md-4 login">
-            <img src="assets/images/logo.svg" style="margin-bottom:40px" class="animate__animated animate__fadeIn">
-            <div class="row bgAmarillo formu animate__animated animate__fadeIn">
-                <div class="col-12">
-                       
-                <form *ngIf="!loading" (ngSubmit)="login(form)" #form="ngForm" class="row validate-form ">
-                    <div class="col-10 offset-1">
-                        <label>Mail</label>
-                        <span *ngIf="form.submitted && form.controls['email'].errors" class="error">Debes ingresar un correo por favor</span>
-                        <input class="form-control " type="text" name="email" required email [(ngModel)]="user.email" placeholder="Email">
-                    </div>
-        
-                    <div class="col-10 offset-1 mt-4" data-validate="Password is required">
-                        <label>Password</label>
-                        <span *ngIf="form.submitted && form.controls['password'].errors" class="error">Debes ingresar un password por favor</span>
-                        <input class="form-control" type="password" name="password" required minlength="6" [(ngModel)]="user.password" placeholder="Password">
-                    </div>
+  <section class="access-panel" aria-labelledby="login-title">
+    <div class="access-content">
+      <h1 id="login-title">Iniciar sesión</h1>
+      <p class="intro">Accede al seguimiento de peajes de tu flota.</p>
 
-                    <div class="col-10 offset-1 col-md-6 offset-md-3 campo">
-
-                        <button class="btn btnGris w-100 mt-4"  type="submit">
-                        Loguearse
-                    </button>
-                    </div>
-                </form>
-
-                <div *ngIf="!loading" class="row">
-                    <div class="col-12 text-center mt-2">
-                        <p *ngIf="!recordar" (click)="recordar = !recordar" class="pointer"><i class="fa-regular fa-square animate__animated animate__flipInX"></i> Recordar Datos</p>
-                        <p *ngIf="recordar" (click)="recordar = !recordar" class="pointer"><i class="fa-solid fa-square-check animate__animated animate__flipInX"></i> Recordar Datos</p>
-                    </div>
-                </div>
-             
-
-                <div *ngIf="loading" class="row loading  animate__animated animate__fadeIn">
-                    <div class="col-12">
-                        <i class="fa-solid fa-car-side fa-2x fa-beat-fade"></i>
-                        <p>Verificando Usuario</p>
-                    </div>
-                </div>
-
-                
-                </div>
-            </div>
+      <form #form="ngForm" (ngSubmit)="login(form)" [attr.aria-busy]="loading">
+        <div class="field">
+          <label for="login-email">Correo electrónico</label>
+          <input id="login-email" name="email" type="email" autocomplete="username"
+                 placeholder="nombre@empresa.cl" required email [readOnly]="loading"
+                 [(ngModel)]="user.email" #email="ngModel"
+                 [attr.aria-invalid]="form.submitted && email.invalid"
+                 [attr.aria-describedby]="form.submitted && email.invalid ? 'email-error' : null">
+          <span *ngIf="form.submitted && email.invalid" id="email-error" class="field-error" role="alert">
+            Ingresa un correo electrónico válido.
+          </span>
         </div>
-</div>
+
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password"
+                 placeholder="Ingresa tu contraseña" required minlength="6" [readOnly]="loading"
+                 [(ngModel)]="user.password" #password="ngModel"
+                 [attr.aria-invalid]="form.submitted && password.invalid"
+                 [attr.aria-describedby]="form.submitted && password.invalid ? 'password-error' : null">
+          <span *ngIf="form.submitted && password.invalid" id="password-error" class="field-error" role="alert">
+            Ingresa tu contraseña de al menos 6 caracteres.
+          </span>
+        </div>
+
+        <label class="remember">
+          <input type="checkbox" name="recordar" [(ngModel)]="recordar" [disabled]="loading">
+          Recordar mi correo
+        </label>
+
+        <button type="submit" [disabled]="loading">
+          <span aria-live="polite">{{ loading ? 'Verificando…' : 'Ingresar' }}</span>
+        </button>
+      </form>
+    </div>
+  </section>
+</main>

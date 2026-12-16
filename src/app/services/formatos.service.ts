@@ -25,7 +25,7 @@ export class FormatosService {
 
       }
 
-      if (i > 0 && i < resultados.length - 1){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 1
           transito.companyId     = companyId;
@@ -71,7 +71,7 @@ export class FormatosService {
         }
       }
 
-      if (i > 0 && i < resultados.length - 1){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 1
           transito.companyId     = companyId;
@@ -115,7 +115,7 @@ export class FormatosService {
         }
       }
 
-      if (i > 0 && i < resultados.length - 1){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 2
           transito.companyId     = companyId;
@@ -146,7 +146,7 @@ export class FormatosService {
         }
       }
 
-      if (i > 0 && i < resultados.length - 1 && dato != ''){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 2
           transito.companyId     = companyId;
@@ -179,7 +179,7 @@ export class FormatosService {
         }
       }
 
-      if (i > 0 && i < resultados.length - 1){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 3;
           transito.companyId     = companyId;
@@ -210,7 +210,7 @@ export class FormatosService {
         }
       }
 
-      if (i > 0 && i < resultados.length - 1 && dato != ''){
+      if (i > 0 && dato != ''){
           let transito = new TransitoModel();
           transito.autopistaId   = 3;
           transito.companyId     = companyId;
@@ -301,7 +301,7 @@ export class FormatosService {
           transito.hora          = this.modificarHora(dato.FechaHora);
           transito.monto         = Number(dato.Monto)
           transito.estado        = 'facturado';
-          if (dato.Facturado == 'False'){
+          if (String(dato.Facturado).trim().toLowerCase() === 'false'){
               transito.estado     = 'noFacturado';
             }
           transitos.push(transito);
@@ -465,7 +465,7 @@ export class FormatosService {
           transito.hora          = dato.Hora
           transito.monto         = Number(cleanedMonto);
           transito.estado        = 'facturado';
-          if (dato.Facturado == 'False'){
+          if (String(dato.Facturado).trim().toLowerCase() === 'false'){
               transito.estado     = 'noFacturado';
             }
           transitos.push(transito);
