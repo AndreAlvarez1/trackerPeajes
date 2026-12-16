@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx';
 
 import Swal from 'sweetalert2'
 import { NgForm } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 
 
 @Component({
@@ -18,6 +19,7 @@ export class CargaDatosComponent implements OnInit {
 
   loading             = false;
   loading2            = false;
+  guardando           = false;
   params: ParamsModel = new ParamsModel();
   newTransitos:any    = [];
   autopista           = '';
@@ -297,7 +299,7 @@ tojson2(datos:any, autopista:string){
         if (transitos8 == 'error'){
           this.error('No es el formato de excel que corresponde');
         } else {
-          this.verificarRepetidos(transitos8, this.aplicaTarifa.STGOLAMPANF, 'STGOLAMPANF');
+          this.verificarRepetidosNF(transitos8, this.aplicaTarifa.STGOLAMPANF, 'STGOLAMPANF');
         }
         break;
 
@@ -379,30 +381,71 @@ tojson2(datos:any, autopista:string){
 }
 
 
-verificarRepetidos(transitos:any, aplicaTarifa:boolean, autopista:string){
-  
-  console.log('AUTOPISTA', autopista, transitos);
+// --- Deduplicación eficiente -------------------------------------------
+// En vez de recorrer facturados/noFacturados con .find() por cada fila nueva
+// (O(n * m)), armamos una sola vez un Set con la clave de cada tránsito
+// existente y consultamos ahí (O(1) por fila -> O(n + m) en total).
+//
+// La clave incluye autopista y pórtico: en varias autopistas la hora se guarda
+// solo como HH:MM y un mismo auto cruza más de un pórtico dentro del mismo
+// minuto, así que sin pórtico se descartaban tránsitos reales como repetidos.
+
+private clave(t:any): string {
+  const txt = (v:any) => String(v ?? '').trim().toUpperCase();
+  return [t.autopistaId, txt(t.patente), txt(t.portico), txt(t.fecha), txt(t.hora)].join('|');
+}
+
+private setDeClaves(transitos:any[]): Set<string> {
+  return new Set(transitos.map(t => this.clave(t)));
+}
+
+// Descarta los que ya están en la BD y también los repetidos dentro del mismo
+// excel (los archivos de las concesionarias a veces traen la fila dos veces).
+private soloNuevos(transitos:any[], existentes:any[]): any[] {
+  const claves = this.setDeClaves(existentes);
+  const nuevos: any[] = [];
 
   for (let t of transitos){
-    
-    if (aplicaTarifa){
-      t.aplicaTarifa = 1
-    } else {
-      t.aplicaTarifa = 0
-    }
-
-    if (autopista == 'CNORTEF' ){
-      if (t.eje == 'NOR'){
-        t.aplicaTarifa = 0;
-      }
-    }
-
-    const existe   = this.facturados.find( tra => tra.patente == t.patente && tra.fecha == t.fecha && tra.hora == t.hora);
-
-   if (!existe){
-    this.newTransitos.push(t);
-   } 
+    const k = this.clave(t);
+    if (claves.has(k)) continue;
+    claves.add(k);
+    nuevos.push(t);
   }
+
+  return nuevos;
+}
+
+// Rango de fechas que cubre el excel recién leído. Comparamos contra ese rango
+// y no contra la ventana fija de 6 meses del formulario: los excels traen
+// tránsitos retroactivos que quedaban fuera de la ventana y, al no encontrarse
+// en memoria, se reinsertaban en cada carga.
+private rangoDelExcel(transitos:any[]){
+  const fechas = transitos.map((t:any) => t.fecha).filter((f:any) => !!f).sort();
+  return {
+    ini: fechas[0] || this.firstDay,
+    fin: fechas[fechas.length - 1] || this.lastDay
+  };
+}
+
+// Trae los tránsitos ya guardados para ese rango. Se pide en cada carga, no
+// solo en ngOnInit: si no, después de guardar un lote la lista en memoria
+// quedaba vieja y el mismo excel volvía a pasar entero como "nuevo".
+private traerExistentes(tabla:string, transitos:any[]){
+  const { ini, fin } = this.rangoDelExcel(transitos);
+  return this.conex.getDatos(`/transitos/${tabla}/${ini}/${fin}`);
+}
+
+private errorDeVerificacion(){
+  this.loading2     = false;
+  this.newTransitos = [];
+  Swal.fire({
+    icon: 'error',
+    title: 'No se pudo verificar',
+    text: 'No se pudieron leer los tránsitos ya cargados. No se guardó nada, vuelve a subir el excel.'
+  })
+}
+
+private avisarSiNoHayNuevos(){
   if (this.newTransitos.length == 0){
     Swal.fire({
       icon: 'warning',
@@ -410,78 +453,74 @@ verificarRepetidos(transitos:any, aplicaTarifa:boolean, autopista:string){
       text: 'Todos los transitos del excel ya existian en la base de datos',
     })
   }
-  this.loading2     = false;
+  this.loading2 = false;
   console.log('newtransitos', this.newTransitos);
+}
 
+private aplicarTarifaYEjeExcluido(transitos:any[], aplicaTarifa:boolean, autopista:string){
+  for (let t of transitos){
+    t.aplicaTarifa = aplicaTarifa ? 1 : 0;
+
+    if ((autopista == 'CNORTEF' || autopista == 'CNORTENF') && t.eje == 'NOR'){
+      t.aplicaTarifa = 0;
+    }
+  }
+}
+
+verificarRepetidos(transitos:any, aplicaTarifa:boolean, autopista:string){
+  console.log('AUTOPISTA', autopista, transitos);
+  this.aplicarTarifaYEjeExcluido(transitos, aplicaTarifa, autopista);
+  this.loading2 = true;
+
+  this.traerExistentes('transitosF', transitos)
+      .subscribe({
+        next: (resp:any) => {
+          this.facturados = resp['datos'];
+          this.newTransitos.push(...this.soloNuevos(transitos, this.facturados));
+          this.avisarSiNoHayNuevos();
+        },
+        error: () => this.errorDeVerificacion()
+      });
 }
 
 verificarRepetidosNF(transitos:any, aplicaTarifa:boolean, autopista:string){
-  
-  for (let t of transitos){
-    
-    if (aplicaTarifa){
-      t.aplicaTarifa = 1
-    } else {
-      t.aplicaTarifa = 0
-    }
+  this.aplicarTarifaYEjeExcluido(transitos, aplicaTarifa, autopista);
+  this.loading2 = true;
 
-    if (autopista == 'CNORTENF' ){
-      if (t.eje == 'NOR'){
-        t.aplicaTarifa = 0;
-      }
-    }
-
-
-    const existe   = this.noFacturados.find( tra => tra.patente == t.patente && tra.fecha == t.fecha && tra.hora == t.hora);
-   if (!existe){
-    this.newTransitos.push(t);
-   }
-  }
-  if (this.newTransitos.length == 0){
-    Swal.fire({
-      icon: 'warning',
-      title: 'No hay nuevos transitos',
-      text: 'Todos los transitos del excel ya existian en la base de datos',
-    })
-  }
-  this.loading2     = false;
-  console.log('newtransitos', this.newTransitos);
+  this.traerExistentes('transitosNF', transitos)
+      .subscribe({
+        next: (resp:any) => {
+          this.noFacturados = resp['datos'];
+          this.newTransitos.push(...this.soloNuevos(transitos, this.noFacturados));
+          this.avisarSiNoHayNuevos();
+        },
+        error: () => this.errorDeVerificacion()
+      });
 }
 
 verificarRepetidosAmbos(transitos:any, aplicaTarifa:boolean){
   for (let t of transitos){
-    
-    if (aplicaTarifa){
-      t.aplicaTarifa = 1
-    } else {
-      t.aplicaTarifa = 0
-    }
-
-    if (t.estado == 'facturado'){
-      const existe   = this.facturados.find( tra => tra.patente == t.patente && tra.fecha == t.fecha && tra.hora == t.hora);
-      if (!existe){
-       this.newTransitos.push(t);
-      }
-    }
-   
-    if (t.estado != 'facturado'){
-      const existe   = this.noFacturados.find( tra => tra.patente == t.patente && tra.fecha == t.fecha && tra.hora == t.hora);
-      if (!existe){
-       this.newTransitos.push(t);
-      }
-    }
+    t.aplicaTarifa = aplicaTarifa ? 1 : 0;
   }
 
-  if (this.newTransitos.length == 0){
-    Swal.fire({
-      icon: 'warning',
-      title: 'No hay nuevos transitos',
-      text: 'Todos los transitos del excel ya existian en la base de datos',
-    })
-  }
+  this.loading2 = true;
 
-  this.loading2     = false;
-  console.log('newtransitos', this.newTransitos);
+  const facturadosNuevos   = transitos.filter((t:any) => t.estado == 'facturado');
+  const noFacturadosNuevos = transitos.filter((t:any) => t.estado != 'facturado');
+
+  forkJoin({
+    f:  this.traerExistentes('transitosF', transitos),
+    nf: this.traerExistentes('transitosNF', transitos)
+  }).subscribe({
+      next: (resp:any) => {
+        this.facturados   = resp.f['datos'];
+        this.noFacturados = resp.nf['datos'];
+        this.newTransitos.push(...this.soloNuevos(facturadosNuevos, this.facturados));
+        this.newTransitos.push(...this.soloNuevos(noFacturadosNuevos, this.noFacturados));
+        this.avisarSiNoHayNuevos();
+      },
+      error: () => this.errorDeVerificacion()
+    });
 }
 
 
@@ -631,6 +670,15 @@ aplicarTarifa(tipo:string){
 }
 
 guardar(){
+  // Sin esta guarda, un segundo click (o un click después del "guardado con
+  // éxito", porque la tabla y el botón seguían en pantalla) reenviaba el mismo
+  // lote completo: así se duplicaron los registros en la BD.
+  if (this.guardando || this.newTransitos.length == 0){
+    return;
+  }
+
+  this.guardando = true;
+
   if (this.tipo == 'ambos'){
     this.guadarDiferidos();
   } else {
@@ -641,20 +689,20 @@ guardar(){
 guardarLote(){
   this.loading = true;
 
- 
-
   this.conex.guardarDato(`/post/loteTransitos/${this.tipo}`, this.newTransitos)
-            .subscribe( (resp:any) => {
+            .subscribe({
+              next: (resp:any) => {
                 console.log('guardé transitos', resp);
-                this.loading = false;
-                this.exito('Transitos guardados con exito')
-              })
+                this.terminarGuardado(resp?.['datos']?.affectedRows);
+              },
+              error: (err:any) => this.errorDeGuardado(err)
+            });
 }
 
 guadarDiferidos(){
  const newFacturados:any[]   = [];
  const newNoFacturados:any[] = [];
- 
+
  for (let t of this.newTransitos){
   if (t.estado == 'facturado'){
     newFacturados.push(t);
@@ -663,36 +711,60 @@ guadarDiferidos(){
   }
  }
 
- if (newFacturados.length > 0){
-  this.conex.guardarDato(`/post/loteTransitos/facturados`, newFacturados)
-      .subscribe( (resp:any) => {
-          console.log('guardé transitos', resp);
-          if (newNoFacturados.length > 0){
-            this.guadarLote2(newNoFacturados);
-          } else {
-            this.loading = false;
-            this.exito('Transitos guardados con exito')
-          }
-        })
- } else {
-   if (newNoFacturados.length > 0){
-    this.guadarLote2(newNoFacturados);
-   }
- }
-
-
-
  console.log('Facturados', newFacturados)
  console.log('No Facturados', newNoFacturados)
+
+ const envios:any = {};
+ if (newFacturados.length > 0){
+   envios.f  = this.conex.guardarDato(`/post/loteTransitos/facturados`, newFacturados);
+ }
+ if (newNoFacturados.length > 0){
+   envios.nf = this.conex.guardarDato(`/post/loteTransitos/noFacturados`, newNoFacturados);
+ }
+
+ if (Object.keys(envios).length == 0){
+   this.guardando = false;
+   return;
+ }
+
+ this.loading = true;
+
+ forkJoin(envios).subscribe({
+   next: (resp:any) => {
+     console.log('guardé transitos', resp);
+     const insertados = (resp.f?.['datos']?.affectedRows  || 0) +
+                        (resp.nf?.['datos']?.affectedRows || 0);
+     this.terminarGuardado(insertados);
+   },
+   error: (err:any) => this.errorDeGuardado(err)
+ });
 }
 
-guadarLote2(transitos:any){
-  this.conex.guardarDato(`/post/loteTransitos/noFacturados`, transitos)
-            .subscribe( (resp:any) => {
-                console.log('guardé transitos', resp);
-                this.loading = false;
-                this.exito('Transitos guardados con exito')
-              })
+// Se vacía la tabla para que el lote no se pueda volver a enviar, y se olvidan
+// las listas en memoria para que la próxima carga vuelva a consultar la BD.
+private terminarGuardado(insertados?:number){
+  this.loading       = false;
+  this.guardando     = false;
+  this.newTransitos  = [];
+  this.autopista     = '';
+  this.facturados    = [];
+  this.noFacturados  = [];
+
+  this.exito(insertados != null
+              ? `Se guardaron ${insertados} tránsitos`
+              : 'Transitos guardados con exito');
+}
+
+private errorDeGuardado(err:any){
+  console.error('error al guardar transitos', err);
+  this.loading   = false;
+  this.guardando = false;
+
+  Swal.fire({
+    icon: 'error',
+    title: 'Error al guardar',
+    text: 'No se pudo confirmar si el lote quedó guardado. Revísalo en Facturados / No facturados antes de volver a subir el excel.'
+  })
 }
 
 
