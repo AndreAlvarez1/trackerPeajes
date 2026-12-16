@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { NgForm } from '@angular/forms';
 import { ConectorService } from 'src/app/services/conector.service';
 import { ExcelService } from 'src/app/services/excel.service';
@@ -28,6 +29,8 @@ export class ResumenComponent implements OnInit {
   firstDay            = new Date(this.date.getFullYear(), this.date.getMonth(), 1).toISOString();
   lastDay             = new Date(this.date.getFullYear(), this.date.getMonth() + 1, 0).toISOString();
 
+  pendientes: any[] = [];
+  private consulta?: Subscription;
   total               = 0;
 
   clientName: string = '';
@@ -73,48 +76,24 @@ export class ResumenComponent implements OnInit {
 
     this.loading2 = true;
     console.log("filtrar", f.value);
-    this.getTransitosFacturados();
-  }
-
-
-  getTransitosFacturados(){
+    this.consulta?.unsubscribe();
     this.transitosAll = [];
-    this.transitos    = [];
-
-    this.conex.getDatos(`/transitosXpatente/transitosF/${this.firstDay}/${this.lastDay}/${this.patente}`)
-        .subscribe( (resp:any) => { 
-          console.log('facturas', resp['datos'])
-
-          for (let f of resp['datos']){
-            f.facturado = true;
-            this.transitosAll.push(f) 
-          }
-          this.getTransitosNoFacturados();
-        })
-  }
-
-  getTransitosNoFacturados(){
-
-    this.conex.getDatos(`/transitosXpatente/transitosNF/${this.firstDay}/${this.lastDay}/${this.patente}`)
-        .subscribe( (resp:any) => { 
-        
-          console.log('no facturas', resp['datos'])
-          for (let nf of resp['datos']){
-            const existe = this.transitosAll.find( tra => tra.fecha == nf.fecha && tra.hora == nf.hora);
-            if (!existe){
-              // console.log('no está repetido', nf);
-              nf.facturado = false;
-              this.transitosAll.push(nf) 
-            } else {
-              // console.log('repetido', existe);
-            }
-
-          }
-
+    this.transitos = [];
+    this.pendientes = [];
+    const patente = encodeURIComponent(this.patente.trim());
+    this.consulta = this.conex.getDatos(`/resumenPatente/${this.conex.empresaId}/${this.firstDay}/${this.lastDay}/${patente}`)
+      .subscribe({
+        next: (resp: any) => {
+          this.transitosAll = resp.datos;
+          this.pendientes = resp.pendientes.filter((p: any) => this.validarRangoHora(p));
           this.calcularTarifas();
-        })
+        },
+        error: () => {
+          this.loading2 = false;
+          this.error('No se pudo cargar el resumen por patente.');
+        }
+      });
   }
-
 
   calcularTarifas(){
     console.log('transitos All', this.transitosAll);
@@ -161,22 +140,9 @@ export class ResumenComponent implements OnInit {
 
   validarRangoHora(t:any){
 
-    if (t.fecha == this.firstDay){
-      console.log('fecha inicial', t);
-      if (t.hora < this.horaInicio){
-        console.log('es previo a la hora')
-        return false
-      }
-    }
-   
-    if (t.fecha == this.lastDay){
-      console.log('fecha final', t);
-      if (t.hora > this.horaFin){
-        console.log('es posterior a la hora de entrega')
-        return false
-      }
-    }
-
+    const minuto = String(t.hora).slice(0, 5);
+    if (this.horaInicio && t.fecha === this.firstDay && minuto < this.horaInicio) return false;
+    if (this.horaFin && t.fecha === this.lastDay && minuto > this.horaFin) return false;
     return true;
   }
 

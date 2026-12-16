@@ -14,6 +14,10 @@ export class ConectorService {
   constructor(private http: HttpClient,
               private router: Router) { }
 
+   get empresaId(): number {
+      return Number(JSON.parse(localStorage.getItem('paramsTracker') || '{}').user?.companyId);
+   }
+
    getDatos( ruta:string ) {
     console.log(`${this.url + ruta} `);
       return this.http.get( this.url + ruta );

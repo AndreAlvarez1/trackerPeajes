@@ -1,51 +1,9 @@
 <div class="row bgGris2"  style="margin:0">
     <div class="col-12" style="padding:20px">
-        <h1 (click)="info()">Carga Excels</h1>
+        <h1>Carga Excels</h1>
     </div>
 </div>
 
-
-<div class="row bgAmarillo pad20" style="margin:0">
-    <div class="col-12">
-        <h1>Rango de fechas</h1>
-        <form (ngSubmit)="filtrarFecha( f )" #f="ngForm" >
-
-            <div class="row ">
-                <div class="col-12 col-md-3">
-                    <div class="form-group">
-                        <label>Fecha Inicial</label>
-                        <input type="date" class="form-control" placeholder="Inicio Periodo" [(ngModel)]="firstDay" name="fechaIni" required>
-                    </div>
-                </div>
-                <div class="col-12 col-md-3">
-                    <div class="form-group">
-                        <label>Fecha Final</label>
-                        <input type="date" class="form-control" placeholder="Fin Periodo" [(ngModel)]="lastDay" name="fechaFin" required>
-                    </div>
-                </div>
-        
-                <div class="col-12 col-md-6">
-                    <div class="form-group text-left">
-                        <button type="submit" class="btn btn-outline-light botonMargen">
-                         <i class="fa fa-search"></i>   
-                         </button>
-
-                         <button class="btn btn-outline-light botonMargen" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFiltros" aria-expanded="false" aria-controls="collapseFiltros">
-                            Filtros
-                          </button>
-                    </div>
-                </div>
-            
-              
-
-
-
-            </div>
-        
-        </form>
-    </div>
-
-</div>
 
 <div class="row bgGris2 pad20"  style="margin:0">
     <div class="col-12 col-md-4">
@@ -56,7 +14,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'ACFACTURADO')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'ACFACTURADO', true)">
                 </div>
                 <div class="col">
                     
@@ -71,7 +29,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>No Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'ACNOFACTURADO')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'ACNOFACTURADO', true)">
                 </div>
                 <div class="col">
                     
@@ -92,7 +50,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'CNORTEF')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'CNORTEF', true)">
                 </div>
                 <div class="col">
                     
@@ -106,7 +64,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>No Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'CNORTENF')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'CNORTENF', true)">
                 </div>
                 <div class="col">
                     
@@ -128,7 +86,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'VSUR')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'VSUR', true)">
                 </div>
                 <div class="col">
                     
@@ -142,7 +100,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>No Facturados</label>
-                    <input class="form-control" type="file" (change)="convertFile($event, 'VSURNF')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'VSURNF', true)">
                 </div>
                 <div class="col">
                     
@@ -163,7 +121,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'VNORTE')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'VNORTE')">
                 </div>
                 <div class="col">
                     
@@ -177,7 +135,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>No Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'VNORTENF')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'VNORTENF')">
                 </div>
                 <div class="col">
                     
@@ -198,7 +156,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'VORIENTE')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'VORIENTE')">
                 </div>
                 <div class="col">
                     
@@ -219,7 +177,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'RMAIPO')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'RMAIPO')">
                 </div>
                 <div class="col">
                     
@@ -240,7 +198,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label >Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'STGOLAMPA')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'STGOLAMPA')">
                 </div>
                 <div class="col">
                     
@@ -255,7 +213,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label> No Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'STGOLAMPANF')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'STGOLAMPANF')">
                 </div>
                 <div class="col">
                     
@@ -277,12 +235,12 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'RPASS')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'RPASS')">
                 </div>
                 <div class="col">
                     
                     <p style="margin-top:32px" class="pointer" (click)="aplicarTarifa('RPASS')">
-                        <i [ngClass]="aplicaTarifa.RMAIPO ? 'fa-regular fa-square-check' : 'fa-regular fa-square'"></i> 
+                        <i [ngClass]="aplicaTarifa.RPASS ? 'fa-regular fa-square-check' : 'fa-regular fa-square'"></i>
                         Aplica Tarifa 
                     </p>
             
@@ -298,7 +256,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'SURVIAS')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'SURVIAS')">
                 </div>
                 <div class="col">
                     
@@ -319,7 +277,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>No Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'CANOPSA')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'CANOPSA')">
                 </div>
                 <div class="col">
                     
@@ -341,7 +299,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'RUTASUR')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'RUTASUR')">
                 </div>
                 <!-- <div class="col">
                     
@@ -363,7 +321,7 @@
             <div class="row">
                 <div class="col-8 col-md-7">
                     <label>Facturados</label>
-                    <input class="form-control" type="file" (change)="addXlsx($event, 'NAHUELBUTA')">
+                    <input class="form-control" type="file" [disabled]="verificando || guardando" (change)="cargar($event, 'NAHUELBUTA')">
                 </div>
                 <!-- <div class="col">
                     
@@ -386,9 +344,10 @@
 
     <div class="col-12 col-md-8">
 
-        <div *ngIf="newTransitos.length > 0 && loading2 == false" class="row">
+        <div *ngIf="nuevos.length > 0 && !verificando" class="row">
             <div class="col-12">
-                <h1>Autopista {{autopista}} </h1>
+                <h1>{{ autopista }}</h1>
+                <p>{{ nuevos.length }} nuevos · {{ duplicados }} repetidos</p>
                 <button class="btn btn-warning" [disabled]="guardando" (click)="guardar()">
                     {{ guardando ? 'Guardando...' : 'Guardar Transitos' }}
                 </button>
@@ -406,8 +365,8 @@
                         </tr>
                     </thead>
                     <tbody  class="animated fadeIn">
-                        <tr class="pointer" *ngFor="let c of newTransitos ; index as i " >
-                            <td>{{ i + 1 }}</td>
+                        <tr class="pointer" *ngFor="let c of nuevos | slice:inicio:inicio + porPagina; index as i " >
+                            <td>{{ inicio + i + 1 }}</td>
                             <td>{{c.patente}}</td>
                             <td>{{c.portico }}</td>                                
                             <td>{{c.eje}}</td>                                
@@ -422,13 +381,17 @@
         
                   
                 </table>
+                <div *ngIf="nuevos.length > porPagina">
+                    <button class="btn btn-outline-secondary" [disabled]="inicio === 0" (click)="inicio = inicio - porPagina">Anterior</button>
+                    <button class="btn btn-outline-secondary" [disabled]="inicio + porPagina >= nuevos.length" (click)="inicio = inicio + porPagina">Siguiente</button>
+                </div>
             </div>
         </div>
 
-        <div *ngIf="loading2" class="row pad20">
+        <div *ngIf="verificando" class="row pad20">
             <div class="col-12 text-center">
                 <i class="fa-solid fa-spinner fa-spin"></i>
-                <p>Cargando</p>
+                <p>Verificando tránsitos…</p>
             </div>
         </div>
 
@@ -438,4 +401,4 @@
 
 
 
-<app-loading *ngIf="loading"></app-loading>
+<app-loading *ngIf="guardando"></app-loading>

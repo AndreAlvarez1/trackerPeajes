@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { NgForm } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
 import { ConectorService } from 'src/app/services/conector.service';
 import { ExcelService } from 'src/app/services/excel.service';
 import { FormatosService } from 'src/app/services/formatos.service';
@@ -17,21 +18,11 @@ export class TodosComponent implements OnInit {
 
   autopista: any;
   autopistas: any[]     = [{id:0,nombre:'Todas', selected:true}];
-  transitosAll: any[]   = [];
+  private consulta?: Subscription;
   transitos: any[]      = [];
   date = new Date();
   firstDay            = new Date(this.date.getFullYear(), this.date.getMonth(), 1).toISOString();
   lastDay             = new Date(this.date.getFullYear(), this.date.getMonth() + 1, 0).toISOString();
-
-// ========================================== //
-// ========================================== //
-// ========================================== //
-// Como solo era para la autopista de Lampa   //
-// no estoy revisando si hay duplicados entre //
-// facturados y no facturados                 //
-// ========================================== //
-// ========================================== //
-// ========================================== //
 
   constructor(private conex: ConectorService,
               private formato: FormatosService,
@@ -40,134 +31,52 @@ export class TodosComponent implements OnInit {
   ngOnInit(): void {
     this.firstDay = this.formato.modificarFecha2(this.firstDay);
     this.lastDay  = this.formato.modificarFecha2(this.lastDay);
-    console.log('first', this.firstDay)
-    console.log('last', this.lastDay);
-    this.getAutopistas();
+    this.loading = true;
+    this.conex.getDatos('/generales/autopista').subscribe({
+      next: (resp: any) => {
+        this.autopistas = [{ id: 0, nombre: 'Todas', selected: false },
+          ...resp.datos.map((a: any) => ({ ...a, selected: a.id === 6 }))];
+        this.loading = false;
+        this.filtrarFecha();
+      },
+      error: () => { this.loading = false; this.errorConsulta(); }
+    });
   }
 
-  getAutopistas(){
-    this.loading  = true;
-    this.conex.getDatos('/generales/autopista')
-          .subscribe( (resp:any)=> {
-            console.log('autopistas', resp)
-            for (let a of resp['datos']){
-              a.selected = false;
-              if (a.id == 6){
-                a.selected = true;
-              }
-              this.autopistas.push(a);
-            }
-            console.log('autopista', this.autopistas, '0', this.autopistas[0]);
-            this.autopistas[0].selected = false;
-
-            this.loading = false;
-            this.getFacturados();
-          })
+  filtrarFecha() {
+    this.consulta?.unsubscribe();
+    this.transitos = [];
+    const ids = this.autopistas.filter(a => a.id && a.selected).map(a => a.id);
+    if (!ids.length) {
+      this.loading2 = false;
+      return;
+    }
+    this.loading2 = true;
+    const filtro = this.autopistas[0].selected ? '' : '?autopistas=' + ids.join(',');
+    const nombres = new Map(this.autopistas.map(a => [a.id, a.nombre]));
+    this.consulta = this.conex.getDatos(`/listadoTransitos/${this.conex.empresaId}/${this.firstDay}/${this.lastDay}${filtro}`)
+      .subscribe({
+        next: (resp: any) => {
+          this.transitos = resp.datos.map((t: any) => ({ ...t, autopista: nombres.get(t.autopistaId) }));
+          this.loading2 = false;
+        },
+        error: () => { this.loading2 = false; this.errorConsulta(); }
+      });
   }
 
+  private errorConsulta() {
+    Swal.fire('No se pudieron cargar los tránsitos', 'Vuelve a consultar el período.', 'error');
+  }
 
-
-  filtrarFecha(f:NgForm) {
-    this.loading2 = true;
-    // Defino los locales que queremos para desplegar los informes
-    this.transitosAll = [];
-
-    console.log("filtrar", f.value);
-
-    const fechaIni = f.value["fechaIni"]
-    const fechaFin = f.value["fechaFin"]
-    this.getFacturados();
-
-
-    }
-
-    getFacturados(){
-      this.transitosAll = [];
-      this.transitos    = [];
-      this.conex.getDatos(`/transitos/transitosF/${this.firstDay}/${this.lastDay}`)
-          .subscribe( (resp:any) => { 
-            for (let t of resp['datos']){
-              const existe = this.autopistas.find( aut => aut.id == t.autopistaId);
-              t.autopista = existe.nombre;
-              t.facturado = true;
-              this.transitosAll.push(t);
-            }
-
-            this.getNoFacturados();
-      
-            console.log('transitos All', this.transitosAll);
-          })
-    }
-
-    getNoFacturados(){
-      this.conex.getDatos(`/transitos/transitosNF/${this.firstDay}/${this.lastDay}`)
-          .subscribe( (resp:any) => { 
-            for (let t of resp['datos']){
-              const existe = this.autopistas.find( aut => aut.id == t.autopistaId);
-              t.autopista = existe.nombre;
-              t.facturado = false;
-              this.transitosAll.push(t);
-            }
-
-            console.log('transitos All', this.transitosAll);
-
-            this.filtrarLampa();
-          })
-    }
-
-
-
-
-
-
-
-  selectAutopista(a:any){
-    this.loading2 = true;
-
-    console.log('a',a)
-
-    if (a.id == 0){
-      let seleccion = true;
-      if (a.selected){
-          seleccion = false;
-      }
-      for ( let auto of this.autopistas){
-          auto.selected = seleccion;
-      }
-    } else{
-      a.selected = !a.selected;
-      this.autopistas[0].selected = false;
-    }
-
-    //para que se marque o desmarque solo el "todas"
-    this.autopistas[0].selected = true;
-    for (let a of this.autopistas){
-      if (a.selected == false){
-        this.autopistas[0].selected = false;
-      }
-    }
-
-    if (this.autopistas[0].selected){
-      this.transitos = this.transitosAll;
+  selectAutopista(a: any) {
+    a.selected = !a.selected;
+    if (a.id === 0) {
+      for (const auto of this.autopistas) auto.selected = a.selected;
     } else {
-      this.transitos = [];
-      for (let t of this.transitosAll){
-        for (let a of this.autopistas){
-          if (t.autopistaId === a.id && a.selected){
-            this.transitos.push(t);
-          }
-        }
-      }
+      this.autopistas[0].selected = this.autopistas.slice(1).every(auto => auto.selected);
     }
-
-    this.loading2 = false;
+    this.filtrarFecha();
   }
-
-
-filtrarLampa(){
-  this.transitos = this.transitosAll.filter( tra => tra.autopistaId == 6);
-  this.loading2 = false;
-}
 
   selectTransito(c:any){
     console.log('transito', c)

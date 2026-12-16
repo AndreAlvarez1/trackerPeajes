@@ -19,7 +19,6 @@ export class FormatosService {
 
       // Valido Formato
       if (i < 1) {
-        console.log('este acFACTURADO', dato[3])
         if(dato[3]!='Patente'){
           return 'error';
         }
@@ -58,7 +57,6 @@ export class FormatosService {
   }
 
   ACNOFACTURADO(resultados:any, companyId:any){
-    console.log('ACA', resultados);
     const transitos       = [];
     let alertaInterurbano = false;;
     let i = 0;
@@ -167,7 +165,6 @@ export class FormatosService {
   }
   VSUR(resultados:any, companyId:any){
 
-    console.log('resultados', resultados);
 
     const transitos:any[] = [];
 
@@ -234,7 +231,6 @@ export class FormatosService {
   // PENDIENTE UN EXCEL FACTURADOS
   VNORTE(resultados:any, companyId:any){
 
-    console.log('resultados', resultados);
 
     const transitos:any[] = [];
   
@@ -244,11 +240,11 @@ export class FormatosService {
           transito.autopistaId   = 5
           transito.companyId     = companyId;
           transito.patente       = dato.Patente;
-          transito.portico       = dato.Portico;
+          transito.portico       = dato.Portico ?? dato['Pórtico'];
           transito.eje           = dato.Sentido;
           transito.fecha         = this.modificarFecha3(dato.Fecha);
           transito.hora          = dato.Hora;
-          transito.monto         = Number(dato.Valor.replace(/,/g, '.'));
+          transito.monto         = Number(String(dato.Valor).replace(/,/g, '.'));
           transitos.push(transito);
         }
     return transitos;
@@ -259,7 +255,6 @@ export class FormatosService {
   VNORTENF(resultados:any, companyId:any){
     const transitos:any[] = [];
 
-    console.log('recibo', resultados);
     let i = 0;
   
 
@@ -268,11 +263,11 @@ export class FormatosService {
           transito.autopistaId   = 5
           transito.companyId     = companyId;
           transito.patente       = dato.Patente;
-          transito.portico       = dato.Portico;
+          transito.portico       = dato.Portico ?? dato['Pórtico'];
           transito.eje           = dato.Sentido;
           transito.fecha         = this.modificarFecha3(dato.Fecha);
           transito.hora          = dato.Hora;
-          transito.monto         = Number(dato.Valor.replace(/,/g, '.'));
+          transito.monto         = Number(String(dato.Valor).replace(/,/g, '.'));
           transitos.push(transito);
         }
 
@@ -284,7 +279,6 @@ export class FormatosService {
 
 
   RMAIPO(resultados:any, companyId:any){
-    console.log('RMAIPO', resultados);
     const transitos:any[] = [];
 
     let i = 0;
@@ -318,7 +312,6 @@ export class FormatosService {
   }
 
   VORIENTE(resultados:any, companyId:any){
-    console.log('VORIENTE', resultados);
     const transitos:any[] = [];
 
 
@@ -326,7 +319,6 @@ export class FormatosService {
     let i = 0;
   
     for (let dato of resultados){
-      console.log('dato', dato, 'Portico', dato['Portico Entrada']);
        //Valido formato
       if (i < 1) {
         if(dato['Portico Entrada'] == undefined){
@@ -359,7 +351,6 @@ export class FormatosService {
 
   STGOLAMPA(resultados:any, companyId:any){
 
-    console.log('resultados', resultados);
 
     const transitos:any[] = [];
     
@@ -405,7 +396,6 @@ export class FormatosService {
   
   STGOLAMPANF(resultados:any, companyId:any){
 
-    console.log('resultados stgo lampa no facturados', resultados);
 
     const transitos:any[] = [];
     
@@ -418,7 +408,6 @@ export class FormatosService {
       // VALIDAR FORMATO
       if (i == 0){
 
-        console.log('aca __EMPTY', dato.__EMPTY);
         if (dato.__EMPTY != 'Fecha'){
           return 'error';
         }
@@ -450,7 +439,6 @@ export class FormatosService {
 
 
   RPASS(resultados:any, companyId:any){
-    console.log('RPASS', resultados);
     const transitos:any[] = [];
 
     let i = 0;
@@ -488,7 +476,6 @@ export class FormatosService {
   }
 
   RUTASUR(resultados:any, companyId:any){
-    console.log('RUTASUR', resultados);
     const transitos:any[] = [];
 
     let i = 0;
@@ -511,7 +498,6 @@ export class FormatosService {
           transito.hora          = dato.hora
           transito.estado        = 'facturado';
           if (!dato.monto){
-            console.log('VIENE VACIO')
             transito.monto = 0
           } else {
             transito.monto         = dato.monto
@@ -524,7 +510,6 @@ export class FormatosService {
   }
 
   SURVIAS(resultados:any, companyId:any){
-    console.log('SURVIAS', resultados);
     const transitos:any[] = [];
 
     let i = 0;
@@ -543,7 +528,6 @@ export class FormatosService {
       return modified;
     });
 
-    console.log('lol', lo);
 
     for (let dato of lo){
 
@@ -554,7 +538,6 @@ export class FormatosService {
         }
       }
 
-      console.log('portico', dato[0])
 
           let transito = new TransitoModel();
           transito.autopistaId   = 9
@@ -574,14 +557,12 @@ export class FormatosService {
   }
   
   CANOPSA(resultados:any, companyId:any){
-    console.log('CANOPSA', resultados);
     const transitos:any[] = [];
 
     let i = 0;
   
     for (let dato of resultados){
        //Valido formato
-       console.log('dato', dato);
       if (i < 1) {
         if(dato.Estado == undefined){
           return 'error';
@@ -609,15 +590,12 @@ export class FormatosService {
 
   
   NAHUELBUTA(resultados:any, companyId:any){
-    console.log('NAHUELBUTA DATOS', resultados);
     const transitos:any[] = [];
 
     let i = 0;
   
     for (let dato of resultados){
        //Valido formato
-       console.log('dato', dato);
-       console.log('limite', dato['Fecha Limite Pago']);
       if (i < 1) {
         if(dato['Fecha Limite Pago'] == undefined){
           return 'error';

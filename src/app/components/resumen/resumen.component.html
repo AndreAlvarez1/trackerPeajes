@@ -19,7 +19,7 @@
                     <div class="form-group">
                         <label>Fecha Final</label>
                         <input type="date" class="form-control" placeholder="Fin Periodo" [(ngModel)]="lastDay" name="fechaFin" required>
-                        <label>Hora inicio:</label>
+                        <label>Hora final:</label>
                         <input type="time"  class="form-control" [(ngModel)]="horaFin" name="horaFin">
                     </div>
                 </div>
@@ -85,6 +85,11 @@
     </div>
 </div>
 
+
+<details *ngIf="pendientes.length && !loading2" class="alert alert-warning">
+    <summary>{{ pendientes.length }} tránsitos pendientes de conciliación por pórtico desconocido. Se excluyen del total.</summary>
+    <ul><li *ngFor="let p of pendientes">{{ p.fecha }} {{ p.hora }} · {{ p.patente }} · Autopista {{ p.autopistaId }} · {{ p.eje }} · ${{ p.monto }}</li></ul>
+</details>
 
 <div *ngIf="transitos.length > 0 && loading2 == false" class="row cifras bgGreen animate__animated animate__fadeIn">
     <div class="col-12 col-md-3">
