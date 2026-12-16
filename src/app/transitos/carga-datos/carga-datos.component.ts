@@ -693,7 +693,7 @@ guardarLote(){
             .subscribe({
               next: (resp:any) => {
                 console.log('guardé transitos', resp);
-                this.terminarGuardado(resp?.['datos']?.affectedRows);
+                this.terminarGuardado(resp?.['insertados'], resp?.['duplicados']);
               },
               error: (err:any) => this.errorDeGuardado(err)
             });
@@ -732,9 +732,9 @@ guadarDiferidos(){
  forkJoin(envios).subscribe({
    next: (resp:any) => {
      console.log('guardé transitos', resp);
-     const insertados = (resp.f?.['datos']?.affectedRows  || 0) +
-                        (resp.nf?.['datos']?.affectedRows || 0);
-     this.terminarGuardado(insertados);
+     const insertados = (resp.f?.['insertados']  || 0) + (resp.nf?.['insertados']  || 0);
+     const duplicados = (resp.f?.['duplicados']  || 0) + (resp.nf?.['duplicados']  || 0);
+     this.terminarGuardado(insertados, duplicados);
    },
    error: (err:any) => this.errorDeGuardado(err)
  });
@@ -742,7 +742,7 @@ guadarDiferidos(){
 
 // Se vacía la tabla para que el lote no se pueda volver a enviar, y se olvidan
 // las listas en memoria para que la próxima carga vuelva a consultar la BD.
-private terminarGuardado(insertados?:number){
+private terminarGuardado(insertados?:number, duplicados?:number){
   this.loading       = false;
   this.guardando     = false;
   this.newTransitos  = [];
@@ -750,9 +750,16 @@ private terminarGuardado(insertados?:number){
   this.facturados    = [];
   this.noFacturados  = [];
 
-  this.exito(insertados != null
-              ? `Se guardaron ${insertados} tránsitos`
-              : 'Transitos guardados con exito');
+  if (insertados == null){
+    this.exito('Transitos guardados con exito');
+    return;
+  }
+
+  // Si la BD descartó filas por repetidas hay que decirlo: significa que ese
+  // excel ya se había subido antes.
+  this.exito(duplicados
+              ? `Se guardaron ${insertados} tránsitos. Otros ${duplicados} ya estaban en la base y se descartaron.`
+              : `Se guardaron ${insertados} tránsitos`);
 }
 
 private errorDeGuardado(err:any){
