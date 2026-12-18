@@ -1,0 +1,15 @@
+section{border:var(--borde);border-radius:12px;background:white;margin-bottom:24px}
+.desplegar,.fila,.acciones,.campos{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.desplegar,.fila{justify-content:space-between}
+.desplegar{font-weight:700;color:inherit;width:100%;padding:16px var(--margen);background:transparent;border:0}
+.desplegar[aria-expanded=true] svg{transform:rotate(180deg)}
+#panel-accesos{padding:0 var(--margen) 20px}
+.fila{padding:16px 0;border-top:var(--borde)}
+small{display:block;color:#536469;margin-top:4px}
+form{border-top:var(--borde);padding-top:16px}
+.campos{margin:12px 0 16px}
+label{flex:1 1 200px;max-width:320px}
+input{margin-top:4px}
+p{color:#087153;margin:8px 0 16px}
+[role=alert]{color:#a42c1f}
+.btn{padding:8px 12px}

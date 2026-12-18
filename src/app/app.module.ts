@@ -4,6 +4,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { NavbarComponent } from './shared/navbar/navbar.component';
+import { AccesosComponent } from './components/home/accesos.component';
 import { HomeComponent } from './components/home/home.component';
 import { DetalleTransitosComponent } from './components/home/detalle-transitos.component';
 import { LoginComponent } from './components/login/login.component';
@@ -22,7 +23,7 @@ import { TodosComponent } from './transitos/todos/todos.component';
   declarations: [
     AppComponent,
     NavbarComponent,
-    HomeComponent, DetalleTransitosComponent,
+    HomeComponent, DetalleTransitosComponent, AccesosComponent,
     LoginComponent,
     CargaDatosComponent,
     FacturadosComponent,

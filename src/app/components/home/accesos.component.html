@@ -1,0 +1,44 @@
+<section>
+  <button type="button" class="desplegar" [attr.aria-expanded]="abierto" aria-controls="panel-accesos"
+    (click)="abierto=!abierto; editar()" [disabled]="enviando">
+    <span>Administrar accesos</span>
+    <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+  </button>
+  <div id="panel-accesos" [hidden]="!abierto">
+    <div class="fila" *ngFor="let a of accesos">
+      <div>
+        <strong>RUT •••••{{a.sufijo}}</strong> · {{a.activa ? 'Activo' : 'Inactivo'}}
+        <small>{{a.confirmados === a.contratos ? a.contratos+' contratos confirmados' : 'Contratos pendientes de confirmar en el portal'}}</small>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-outline-dark" [disabled]="ocupado || enviando || editando!==undefined"
+          (click)="editar(a)">Cambiar clave</button>
+        <button type="button" class="btn btn-link text-dark" [disabled]="ocupado || enviando || editando!==undefined"
+          (click)="alternar(a)">{{a.activa ? 'Desactivar' : 'Activar'}}</button>
+      </div>
+    </div>
+    <p role="alert" *ngIf="error">{{error}}</p>
+    <p role="status" *ngIf="aviso">{{aviso}}</p>
+    <button *ngIf="editando===undefined" class="btn btn-dark" type="button" (click)="editar(null)"
+      [disabled]="ocupado || enviando">Agregar acceso</button>
+    <form *ngIf="editando!==undefined" (ngSubmit)="guardar()" autocomplete="off">
+      <b>{{editando ? 'Cambiar clave del RUT •••••'+editando.sufijo : 'Nuevo acceso a Vespucio Sur'}}</b>
+      <small *ngIf="!editando">Usa un RUT autorizado de tu empresa con dos contratos.</small>
+      <div class="campos">
+        <label *ngIf="!editando">RUT
+          <input class="form-control" name="rut" [(ngModel)]="rut" required maxlength="12" [disabled]="enviando">
+        </label>
+        <label>Clave de la oficina virtual
+          <input class="form-control" name="clave" type="password" autocomplete="new-password" [(ngModel)]="clave"
+            required maxlength="256" [disabled]="enviando">
+        </label>
+      </div>
+      <div class="acciones">
+        <button class="btn btn-dark" type="submit" [disabled]="enviando || ocupado || !clave.trim() || (!editando && !rut.trim())">
+          {{enviando ? 'Guardando…' : editando ? 'Actualizar clave' : 'Guardar acceso'}}
+        </button>
+        <button type="button" class="btn btn-link text-dark" [disabled]="enviando" (click)="editar()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</section>

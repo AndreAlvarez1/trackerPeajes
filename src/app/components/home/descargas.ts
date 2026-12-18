@@ -30,7 +30,18 @@ export interface Intento {
   duracionMs?: number;
 }
 
+export interface AccesoSur {
+  id:number;
+  sufijo:string;
+  activa:boolean;
+  version:number;
+  contratos:number;
+  confirmados:number;
+}
+
 export interface Historial {
+  accesos?: AccesoSur[];
+  gestionaAccesos?: boolean;
   empresa?: number;
   bloqueo?: string;
   datos: Intento[];
@@ -84,6 +95,7 @@ const errores: Record<string,string> = {
   ACCESO_PAUSADO:'Acceso en pausa. Revisa el último intento en el portal.',
   ACCESO_OCUPADO:'Ya hay una consulta en curso para este acceso.',
   FALTAN_CREDENCIALES:'Faltan los datos de acceso de la cuenta.',
+  REVISAR_CREDENCIAL:'No se pudo abrir la credencial. Revisa la configuración del servidor.',
   REVISAR_CONVENIOS:'Revisar los convenios configurados para esta cuenta.',
   PERIODO_DESACTUALIZADO:'El reporte no cubre la fecha de hoy.',
   TOTAL_NO_COINCIDE:'El total del archivo difiere del informado por el portal.',

@@ -67,7 +67,15 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   get enCurso() { return this.iniciando || !!this.avance?.activo; }
   get empresa() { return this.informe?.empresa ?? this.auth.empresa; }
+  get totalContratos() {
+    return this.informe?.accesos?.filter(a=>a.activa).reduce((s,a)=>s+a.contratos,0) ?? (this.informe?.modo ? 2 : 0);
+  }
   contrato(cuenta:string) {
+    const partes = /^vs-(\d+)-([12])$/.exec(cuenta);
+    if (partes) {
+      const acceso = this.informe?.accesos?.find(a=>a.id===Number(partes[1]));
+      return (acceso ? 'RUT •••••'+acceso.sufijo : 'Acceso '+partes[1])+' · Contrato '+partes[2];
+    }
     return cuenta==='contrato-1' ? 'Contrato 1' : cuenta==='contrato-2' ? 'Contrato 2' : cuenta;
   }
 
@@ -160,7 +168,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  private consultar() {
+  consultar() {
     this.cargando = true;
     this.error = '';
     this.consulta = this.leer<Historial>(this.url)

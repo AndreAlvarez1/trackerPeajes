@@ -2,7 +2,7 @@
   <header>
     <div>
       <h1>Vespucio Sur</h1>
-      <span>Tránsitos no facturados · 2 contratos</span>
+      <span>Tránsitos no facturados<ng-container *ngIf="informe"> · {{totalContratos}} contratos activos</ng-container></span>
     </div>
     <button type="button" class="btn btn-dark actualizar" (click)="actualizar()" [disabled]="cargando || (!recuperar && (enCurso || !!bloqueo))">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0 0 5"/></svg>
@@ -11,8 +11,9 @@
   </header>
   <p *ngIf="error" role="alert" class="alert alert-danger">{{error}}</p>
   <ng-container *ngIf="informe as info">
+    <app-accesos *ngIf="info.gestionaAccesos" [accesos]="info.accesos || []" [ocupado]="enCurso || cargando" (cambio)="consultar()"></app-accesos>
     <div class="origen" role="status" *ngIf="bloqueo as motivo">
-      {{motivo === 'SIN_CUENTAS' ? 'Vespucio Sur aún no está vinculada a esta empresa.' : mensajeError(motivo)}}
+      {{motivo === 'SIN_CUENTAS' ? 'No hay accesos activos de Vespucio Sur para esta empresa.' : mensajeError(motivo)}}
     </div>
     <section class="avance" aria-label="Avance de las descargas" *ngIf="avance || iniciando">
       <div class="cabecera" aria-live="polite">
@@ -63,7 +64,7 @@
               <td data-label="Guardados">{{numero(r.insertados)}}</td>
               <td>
                 <button *ngIf="r.detalle" class="btn btn-outline-dark btn-sm" type="button"
-                  [attr.aria-label]="'Ver tránsitos de '+r.via+', '+r.cuenta" (click)="verTransitos(visor,r)">Ver tránsitos</button>
+                  [attr.aria-label]="'Ver tránsitos de '+r.via+', '+contrato(r.cuenta)" (click)="verTransitos(visor,r)">Ver tránsitos</button>
                 <small *ngIf="!r.detalle && r.leidos">Solo resumen</small>
               </td>
             </tr>
@@ -83,7 +84,7 @@
       <ng-template #vacio>
         <div class="vacio">
           <p *ngIf="enCurso" role="status">Aquí aparecerá el resultado de cada reporte cuando termine.</p>
-          <p *ngIf="!enCurso && !avance">Pulsa Descargar autopistas para consultar ambos contratos. {{info.modo === 'carga' ? 'Se guardarán los tránsitos nuevos.' : 'Podrás revisar los tránsitos sin guardarlos en la base.'}}</p>
+          <p *ngIf="!enCurso && !avance">Pulsa Descargar autopistas para consultar los contratos activos. {{info.modo === 'carga' ? 'Se guardarán los tránsitos nuevos.' : 'Podrás revisar los tránsitos sin guardarlos en la base.'}}</p>
           <p *ngIf="!enCurso && avance">La consulta terminó sin reportes disponibles.</p>
         </div>
       </ng-template>
@@ -102,7 +103,7 @@
       <ng-container *ngIf="historialAbierto">
       <div class="filtros">
         <select class="form-select" aria-label="Contrato" [(ngModel)]="cuenta" (ngModelChange)="filtrar()">
-          <option value="">Ambos contratos</option>
+          <option value="">Todos los contratos</option>
           <option *ngFor="let c of cuentas" [value]="c">{{contrato(c)}}</option>
         </select>
         <select class="form-select" aria-label="Fecha" [(ngModel)]="fecha" (ngModelChange)="filtrar()">
