@@ -1,6 +1,177 @@
-<div class="row pad20">
-    <div class="col">
-        <p>Bienvenido</p>
-        <h5 style="font-size:0.5em;position: absolute; bottom:0; right:10px;">Versión:1.2.9 | 16/02/2026</h5>
+<main lang="es" [attr.aria-busy]="cargando">
+  <header>
+    <div>
+      <h1>Vespucio Sur</h1>
+      <span>Tránsitos no facturados · 2 contratos</span>
     </div>
-</div>
+    <button type="button" class="btn btn-dark actualizar" (click)="actualizar()" [disabled]="cargando || (!recuperar && (enCurso || !!bloqueo))">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0 0 5"/></svg>
+      {{ recuperar ? 'Consultar estado' : enCurso ? 'Descargando…' : 'Descargar autopistas' }}
+    </button>
+  </header>
+  <p *ngIf="error" role="alert" class="alert alert-danger">{{error}}</p>
+  <ng-container *ngIf="informe as info">
+    <div class="origen" role="status" *ngIf="bloqueo as motivo">
+      {{motivo === 'SIN_CUENTAS' ? 'Vespucio Sur aún no está vinculada a esta empresa.' : mensajeError(motivo)}}
+    </div>
+    <section class="avance" aria-label="Avance de las descargas" *ngIf="avance || iniciando">
+      <div class="cabecera" aria-live="polite">
+        <div>
+          <h2>{{iniciando ? 'Iniciando actualización…' : !avance ? 'Preparando descarga…' :
+            recuperar && avance.activo ? 'Último avance conocido' : avance.activo ? 'Actualización en curso' :
+            avance.codigo ? 'No se pudo iniciar' : conProblemas ? 'Finalizada con incidencias' : 'Actualización finalizada'}}</h2>
+          <span *ngIf="avance && !iniciando">{{avance.modo === 'carga' ? 'Carga' : 'Consulta sin guardar'}} · {{horaInicio}}</span>
+        </div>
+        <div *ngIf="pasos.length && !iniciando" class="conteo">
+          <b>{{finalizados}} de {{pasos.length}} reportes</b>
+          <progress aria-label="Reportes procesados" [value]="finalizados" [max]="pasos.length"></progress>
+        </div>
+      </div>
+      <ng-container *ngIf="avance && !iniciando">
+        <p *ngIf="avance.codigo" role="alert">{{mensajeError(avance.codigo)}}</p>
+        <p *ngIf="!pasos.length && avance.activo">Preparando las cuentas de la empresa…</p>
+        <ol class="ruta" aria-live="polite">
+          <li *ngFor="let p of pasos; trackBy: porPosicion" [class.actual]="p.estado === 'ejecutando'">
+            <span aria-hidden="true" class="hito" [class.exito]="p.estado==='ok'" [class.incidencia]="p.estado==='error'">
+              <svg *ngIf="p.estado==='ok'" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m4 10 4 4 8-9"/></svg>
+              <span *ngIf="p.estado==='error'">!</span>
+              <span *ngIf="p.estado==='ejecutando' && !recuperar" class="spinner-border spinner-border-sm"></span>
+            </span>
+            <div><b>{{p.via}}</b><small>{{contrato(p.cuenta)}}</small></div>
+            <div><b>{{p.mensaje}}</b><small *ngIf="p.etapas.length > 1">{{p.recorrido}}</small></div>
+          </li>
+        </ol>
+      </ng-container>
+    </section>
+
+    <section *ngIf="!bloqueo || resultados.length || enCurso" class="resultados" aria-labelledby="titulo-resultados">
+      <header>
+        <h2 id="titulo-resultados">Resultados por contrato</h2>
+        <span>{{delLote ? (enCurso ? 'Actualización en curso' : 'Última actualización') : 'Último intento por contrato'}}</span>
+      </header>
+      <div *ngIf="resultados.length; else vacio" class="tabla">
+        <table aria-label="Resultados por contrato">
+          <thead><tr><th>Autopista y contrato</th><th>Resultado</th><th>Leídos</th><th>Nuevos</th><th>Repetidos</th><th>Guardados</th><th>Detalle</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let r of resultados; trackBy: porPosicion">
+              <td><b>{{r.via}}</b><small>{{contrato(r.cuenta)}}<ng-container *ngIf="r.dia"> · {{dia(r.dia)}}</ng-container></small></td>
+              <td><b [class.bien]="r.estado==='ok'" [class.mal]="r.estado==='error'">{{r.resultado}}</b>
+                <small *ngIf="r.vehiculos">{{numero(r.vehiculos)}} {{r.vehiculos===1 ? 'patente' : 'patentes'}}</small></td>
+              <td data-label="Leídos">{{numero(r.leidos)}}</td>
+              <td data-label="Nuevos" class="bien">{{numero(r.nuevos)}}</td>
+              <td data-label="Repetidos">{{numero(r.duplicados)}}</td>
+              <td data-label="Guardados">{{numero(r.insertados)}}</td>
+              <td>
+                <button *ngIf="r.detalle" class="btn btn-outline-dark btn-sm" type="button"
+                  [attr.aria-label]="'Ver tránsitos de '+r.via+', '+r.cuenta" (click)="verTransitos(visor,r)">Ver tránsitos</button>
+                <small *ngIf="!r.detalle && r.leidos">Solo resumen</small>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot *ngIf="totalLote && resultados.length>1">
+            <tr>
+              <td colspan="2"><b>{{enCurso ? 'Subtotal' : 'Total'}} de reportes correctos</b></td>
+              <td data-label="Leídos">{{numero(totalLote.leidos)}}</td>
+              <td data-label="Nuevos" class="bien">{{numero(totalLote.nuevos)}}</td>
+              <td data-label="Repetidos">{{numero(totalLote.duplicados)}}</td>
+              <td data-label="Guardados">{{numero(totalLote.insertados)}}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <ng-template #vacio>
+        <div class="vacio">
+          <p *ngIf="enCurso" role="status">Aquí aparecerá el resultado de cada reporte cuando termine.</p>
+          <p *ngIf="!enCurso && !avance">Pulsa Descargar autopistas para consultar ambos contratos. {{info.modo === 'carga' ? 'Se guardarán los tránsitos nuevos.' : 'Podrás revisar los tránsitos sin guardarlos en la base.'}}</p>
+          <p *ngIf="!enCurso && avance">La consulta terminó sin reportes disponibles.</p>
+        </div>
+      </ng-template>
+    </section>
+
+    <section class="historial" *ngIf="info.datos.length">
+      <h2>
+        <button class="desplegar" type="button" [attr.aria-expanded]="historialAbierto"
+          aria-controls="contenido-historial" (click)="historialAbierto = !historialAbierto">
+          Historial de descargas
+          <small>{{info.datos.length}} {{(info.datos.length) === 1 ? 'intento' : 'intentos'}}</small>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+        </button>
+      </h2>
+      <div id="contenido-historial" [hidden]="!historialAbierto">
+      <ng-container *ngIf="historialAbierto">
+      <div class="filtros">
+        <select class="form-select" aria-label="Contrato" [(ngModel)]="cuenta" (ngModelChange)="filtrar()">
+          <option value="">Ambos contratos</option>
+          <option *ngFor="let c of cuentas" [value]="c">{{contrato(c)}}</option>
+        </select>
+        <select class="form-select" aria-label="Fecha" [(ngModel)]="fecha" (ngModelChange)="filtrar()">
+          <option value="">Todas las fechas</option>
+          <option *ngFor="let d of fechas" [value]="d">{{dia(d)}}</option>
+        </select>
+      </div>
+      <div class="totales" aria-live="polite">
+        <section>
+          <h2>Archivos del portal</h2>
+          <dl>
+            <div><dt>Descargados</dt><dd class="bien">{{numero(resumen.descargados)}}</dd></div>
+            <div><dt>Fallidos</dt><dd [class.mal]="resumen.fallidos">{{numero(resumen.fallidos)}}</dd></div>
+            <div><dt>Sin movimientos</dt><dd>{{numero(resumen.sinMovimientos)}}</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2>Tránsitos en cargas correctas</h2>
+          <dl>
+            <div><dt>Leídos</dt><dd>{{numero(resumen.leidos)}}</dd></div>
+            <div><dt>Nuevos</dt><dd class="bien">{{numero(resumen.nuevos)}}</dd></div>
+            <div><dt>Repetidos</dt><dd>{{numero(resumen.repetidos)}}</dd></div>
+            <div><dt>Guardados</dt><dd>{{numero(resumen.guardados)}}</dd></div>
+          </dl>
+        </section>
+      </div>
+      <header>
+        <b aria-live="polite">{{filas.length}} intentos</b>
+        <nav aria-label="Filtrar historial">
+          <button type="button" *ngFor="let opcion of filtros" [attr.aria-pressed]="filtro === opcion"
+            (click)="filtro = opcion; filtrar()">{{opcion}}</button>
+        </nav>
+      </header>
+      <div class="tabla">
+        <table aria-label="Historial de descargas e importaciones">
+          <thead><tr><th>Autopista y contrato</th><th>Fecha</th><th>Archivo</th><th>Proceso</th>
+            <th>Leídos</th><th>Nuevos</th><th>Repetidos</th><th>Guardados</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let f of filas | slice:0:limite">
+              <td><b>{{f.via}}</b><small>{{contrato(f.cuenta)}}</small>
+                <button type="button" *ngIf="f.detalle" class="enlace" (click)="verTransitos(visor,f)">Ver tránsitos</button>
+                <details><summary>Datos del intento</summary>
+                  <small>{{f.reporte}} · {{f.modo === 'carga' ? 'Carga' : 'Consulta sin guardar'}}</small>
+                  <small *ngIf="f.desde && f.hasta">{{dia(f.desde)}} – {{dia(f.hasta)}}</small>
+                  <small *ngIf="f.vehiculos != null">{{numero(f.vehiculos)}} patentes</small>
+                  <small *ngIf="f.duracionMs != null">{{numero(f.duracionMs / 1000)}} s</small>
+                  <small *ngIf="f.codigo">{{f.codigo}}</small>
+                </details>
+              </td>
+              <td>{{dia(f.dia)}}<small>{{f.hora}}</small></td>
+              <td><span class="estado" [class.ok]="f.archivo === 'descargado'"
+                [class.fallo]="f.archivo === 'fallo_descarga' || f.archivo === 'fallo_lectura'">{{f.resultado}}</span>
+                <small>{{f.origen === 'programada' ? 'Programado' : f.origen === 'asistido' ? 'Asistido' : 'Manual'}}</small>
+              </td>
+              <td [class.mal]="f.estado === 'error'">{{f.proceso}}</td>
+              <td data-label="Leídos">{{numero(f.leidos)}}</td><td data-label="Nuevos" class="bien">{{numero(f.nuevos)}}</td>
+              <td data-label="Repetidos">{{numero(f.duplicados)}}</td><td data-label="Guardados">{{numero(f.insertados)}}</td>
+            </tr>
+            <tr *ngIf="!filas.length"><td colspan="8">No hay resultados para estos filtros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <button *ngIf="filas.length > limite" class="btn btn-outline-dark mt-2" (click)="limite = limite + 25">Ver más</button>
+      <footer>
+        Horario de Santiago. Últimos 500 intentos de la empresa. El guion indica un dato sin confirmar.
+      </footer>
+      </ng-container>
+      </div>
+    </section>
+  </ng-container>
+  <app-detalle-transitos #visor></app-detalle-transitos>
+</main>

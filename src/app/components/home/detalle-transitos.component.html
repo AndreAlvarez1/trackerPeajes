@@ -1,0 +1,45 @@
+<dialog #ventana aria-labelledby="titulo-transitos" (close)="limpiar()">
+  <header>
+    <div>
+      <h2 id="titulo-transitos">Tránsitos de {{reporte?.via}}</h2>
+      {{reporte?.cuenta}} · {{reporte?.reporte === 'CNORTEF' ? 'Facturados' : 'No facturados'}}
+      <strong *ngIf="reporte?.modo === 'consulta'"> · Consulta sin guardar</strong>
+    </div>
+    <button type="button" class="btn btn-outline-dark" (click)="ventana.close()">Cerrar</button>
+  </header>
+  <p *ngIf="cargando" role="status">Consultando tránsitos…</p>
+  <p *ngIf="error" role="alert">{{error}}</p>
+  <ng-container *ngIf="!cargando && !error && reporte">
+    <div class="campos">
+      <label>Patente
+        <input type="search" autofocus autocomplete="off" class="form-control" placeholder="Buscar patente" [(ngModel)]="patente" (ngModelChange)="filtrar()">
+      </label>
+      <label>Fecha del tránsito
+        <select class="form-select" [(ngModel)]="fecha" (ngModelChange)="filtrar()">
+          <option value="">Todas las fechas</option>
+          <option *ngFor="let d of fechas" [value]="d">{{dia(d)}}</option>
+        </select>
+      </label>
+      <small *ngIf="reporte.leidos && reporte.leidos > datos.length">Se agruparon {{reporte.leidos - datos.length}} filas idénticas del archivo.</small>
+    </div>
+    <div class="lista" tabindex="0" role="region" aria-label="Tránsitos del reporte">
+      <table>
+        <thead><tr><th>Patente</th><th>Fecha</th><th>Hora</th><th>Pórtico</th><th>Eje</th><th>Monto</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let t of visibles | slice:inicio:fin">
+            <td><b>{{t.patente}}</b></td><td>{{dia(t.fecha)}}</td><td>{{t.hora}}</td>
+            <td data-label="Pórtico">{{t.portico}}</td><td data-label="Eje">{{t.eje}}</td><td data-label="Monto">${{pesos.format(t.monto)}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="!visibles.length">No hay tránsitos para estos filtros.</p>
+    </div>
+    <footer>
+      <span role="status">{{visibles.length ? inicio+1 : 0}}–{{fin}} de {{visibles.length}} tránsitos</span>
+      <div *ngIf="visibles.length > tamano">
+        <button class="btn btn-outline-dark btn-sm" [disabled]="!inicio" (click)="paginar(inicio-tamano)">Anterior</button>
+        <button class="btn btn-outline-dark btn-sm ms-2" [disabled]="fin>=visibles.length" (click)="paginar(fin)">Siguiente</button>
+      </div>
+    </footer>
+  </ng-container>
+</dialog>

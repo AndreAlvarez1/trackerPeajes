@@ -5,6 +5,7 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { NavbarComponent } from './shared/navbar/navbar.component';
 import { HomeComponent } from './components/home/home.component';
+import { DetalleTransitosComponent } from './components/home/detalle-transitos.component';
 import { LoginComponent } from './components/login/login.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
@@ -21,7 +22,7 @@ import { TodosComponent } from './transitos/todos/todos.component';
   declarations: [
     AppComponent,
     NavbarComponent,
-    HomeComponent,
+    HomeComponent, DetalleTransitosComponent,
     LoginComponent,
     CargaDatosComponent,
     FacturadosComponent,
